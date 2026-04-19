@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>FlashLearn Pro</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0e0e12;
+  --surface: #16161d;
+  --surface2: #1e1e28;
+  --surface3: #252532;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --text: #f0eef8;
+  --text2: #9998b0;
+  --text3: #55546a;
+  --accent: #7c6af5;
+  --accent2: #9e8fff;
+  --accent-dim: rgba(124,106,245,0.15);
+  --accent-glow: rgba(124,106,245,0.3);
+  --green: #38d9a9;
+  --green-dim: rgba(56,217,169,0.12);
+  --red: #ff6b6b;
+  --red-dim: rgba(255,107,107,0.12);
+  --amber: #ffd166;
+  --amber-dim: rgba(255,209,102,0.12);
+  --r: 14px;
+  --r-sm: 8px;
+  --r-lg: 20px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+
+/* Noise texture overlay */
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");pointer-events:none;z-index:0;opacity:.4}
+
+/* Ambient orbs */
+.orb{position:fixed;border-radius:50%;pointer-events:none;z-index:0;filter:blur(80px);opacity:.18}
+.orb1{width:500px;height:500px;background:var(--accent);top:-150px;right:-100px}
+.orb2{width:400px;height:400px;background:#3dd6f5;bottom:-100px;left:-80px}
+
+/* NAV */
+.nav{background:rgba(14,14,18,0.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:0 1.5rem;display:flex;align-items:center;gap:1rem;height:60px;position:sticky;top:0;z-index:200}
+.logo{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;background:linear-gradient(135deg,var(--accent2),#a78bfa,#60a5fa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:-0.5px;white-space:nowrap}
+.nav-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.streak-badge{display:flex;align-items:center;gap:6px;background:var(--amber-dim);border:1px solid rgba(255,209,102,.2);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600;color:var(--amber);cursor:pointer;transition:all .2s}
+.streak-badge:hover{background:rgba(255,209,102,.2)}
+.nav-btn{background:none;border:1px solid var(--border2);border-radius:var(--r-sm);padding:7px 14px;color:var(--text2);font-size:13px;cursor:pointer;font-family:inherit;transition:all .2s;display:flex;align-items:center;gap:6px}
+.nav-btn:hover{background:var(--surface2);color:var(--text);border-color:var(--border2)}
+.nav-btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.nav-btn.primary:hover{background:var(--accent2);border-color:var(--accent2)}
+
+/* LAYOUT */
+.layout{display:flex;min-height:calc(100vh - 60px);position:relative;z-index:1}
+.sidebar{width:230px;border-right:1px solid var(--border);padding:1.25rem 0;position:sticky;top:60px;height:calc(100vh - 60px);overflow-y:auto;background:rgba(22,22,29,0.6);backdrop-filter:blur(10px);flex-shrink:0}
+.sidebar-section{padding:.75rem 1.25rem .4rem;font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:1.5px;font-family:'Syne',sans-serif}
+.sidebar-item{display:flex;align-items:center;gap:10px;padding:10px 1.25rem;cursor:pointer;color:var(--text2);font-size:13.5px;font-weight:500;transition:all .15s;border-left:2px solid transparent;margin:1px 0}
+.sidebar-item:hover{color:var(--text);background:var(--surface2)}
+.sidebar-item.active{color:var(--accent2);background:var(--accent-dim);border-left-color:var(--accent)}
+.sidebar-item svg{width:16px;height:16px;flex-shrink:0;opacity:.8}
+.sidebar-item.active svg{opacity:1}
+.sidebar-new-badge{margin-left:auto;font-size:9px;font-weight:700;background:linear-gradient(135deg,var(--accent),#a78bfa);color:#fff;padding:2px 7px;border-radius:999px;letter-spacing:.5px;text-transform:uppercase}
+
+/* MAIN */
+.main{flex:1;padding:2rem;max-width:860px;min-width:0}
+@media(min-width:1200px){.main{padding:2rem 2.5rem}}
+
+/* SCREENS */
+.screen{display:none;animation:fadeIn .25s ease}
+.screen.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* PAGE HEADER */
+.ph{display:flex;align-items:flex-start;gap:1rem;margin-bottom:2rem;flex-wrap:wrap}
+.ph-back{background:none;border:1px solid var(--border);border-radius:var(--r-sm);padding:6px 12px;color:var(--text2);font-size:13px;cursor:pointer;font-family:inherit;transition:all .2s;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.ph-back:hover{background:var(--surface2);color:var(--text)}
+.ph-title{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;line-height:1.15}
+.ph-sub{font-size:13px;color:var(--text2);margin-top:3px}
+.ph-actions{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+/* CARDS / SURFACES */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:1.25rem}
+.card+.card{margin-top:1rem}
+.card-glass{background:rgba(22,22,29,0.7);backdrop-filter:blur(16px);border:1px solid var(--border);border-radius:var(--r);padding:1.25rem}
+
+/* DECK GRID */
+.deck-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1rem}
+.deck-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:1.4rem;cursor:pointer;transition:all .25s;position:relative;overflow:hidden}
+.deck-card::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,var(--accent-dim),transparent);opacity:0;transition:opacity .25s;border-radius:var(--r-lg)}
+.deck-card:hover{border-color:rgba(124,106,245,.4);transform:translateY(-3px);box-shadow:0 12px 40px rgba(0,0,0,.3)}
+.deck-card:hover::after{opacity:1}
+.deck-strip{height:3px;background:linear-gradient(90deg,var(--accent),#a78bfa,#60a5fa);border-radius:999px;margin-bottom:1rem}
+.deck-title{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;margin-bottom:4px;position:relative;z-index:1}
+.deck-count{font-size:12px;color:var(--text2);margin-bottom:14px;position:relative;z-index:1}
+.deck-actions{display:flex;gap:6px;flex-wrap:wrap;position:relative;z-index:1}
+.deck-tag{display:inline-flex;align-items:center;background:var(--accent-dim);color:var(--accent2);border-radius:999px;padding:2px 8px;font-size:11px;font-weight:600;margin-bottom:10px;margin-right:4px}
+
+/* PROGRESS RING */
+.progress-ring-wrap{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.ring-svg{transform:rotate(-90deg)}
+.ring-bg{fill:none;stroke:var(--surface2);stroke-width:3}
+.ring-fill{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round;transition:stroke-dashoffset .6s ease}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:var(--r-sm);font-size:13.5px;font-weight:500;cursor:pointer;border:1px solid var(--border2);background:var(--surface2);color:var(--text);transition:all .18s;font-family:inherit;white-space:nowrap}
+.btn:hover{background:var(--surface3);border-color:var(--border2)}
+.btn-primary{background:linear-gradient(135deg,var(--accent),#a78bfa);border-color:transparent;color:#fff;font-weight:600}
+.btn-primary:hover{filter:brightness(1.1);transform:translateY(-1px);box-shadow:0 6px 20px var(--accent-glow)}
+.btn-sm{padding:6px 12px;font-size:12px}
+.btn-ghost{border-color:transparent;background:transparent;color:var(--text2)}
+.btn-ghost:hover{background:var(--surface2);color:var(--text)}
+.btn-green{background:var(--green-dim);color:var(--green);border-color:rgba(56,217,169,.2)}
+.btn-green:hover{background:rgba(56,217,169,.2)}
+.btn-red{background:var(--red-dim);color:var(--red);border-color:rgba(255,107,107,.2)}
+.btn-red:hover{background:rgba(255,107,107,.2)}
+.btn-amber{background:var(--amber-dim);color:var(--amber);border-color:rgba(255,209,102,.2)}
+
+/* PROGRESS BAR */
+.pbar{height:3px;background:var(--surface2);border-radius:999px;margin-bottom:1.5rem;overflow:hidden}
+.pbar-fill{height:100%;background:linear-gradient(90deg,var(--accent),#a78bfa);border-radius:999px;transition:width .4s ease}
+
+/* FLASHCARD */
+.fc-scene{perspective:1200px;max-width:580px;margin:0 auto 1.5rem}
+.fc{border-radius:20px;min-height:260px;position:relative;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.4,0,.2,1);cursor:pointer;user-select:none;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.fc.flipped{transform:rotateY(180deg)}
+.fc-face{position:absolute;inset:0;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem;backface-visibility:hidden}
+.fc-front{background:var(--surface);border:1px solid var(--border2)}
+.fc-back{background:linear-gradient(135deg,#1a1730,#1e1530);border:1px solid rgba(124,106,245,.3);transform:rotateY(180deg)}
+.fc-label{position:absolute;top:1rem;left:1.25rem;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--text3);font-family:'Syne',sans-serif}
+.fc-back .fc-label{color:var(--accent)}
+.fc-category{position:absolute;top:1rem;right:1.25rem;font-size:10px;background:var(--accent-dim);color:var(--accent2);padding:3px 8px;border-radius:999px;font-weight:600}
+.fc-text{font-family:'Syne',sans-serif;font-size:28px;font-weight:700;text-align:center;line-height:1.3;color:var(--text)}
+.fc-back .fc-text{color:#d4c8ff}
+.fc-hint{font-size:12px;color:var(--text3);margin-top:.75rem;text-align:center;font-style:italic}
+.fc-img{max-width:160px;max-height:120px;object-fit:contain;border-radius:10px;margin-bottom:14px}
+.fc-tap{position:absolute;bottom:1rem;left:50%;transform:translateX(-50%);font-size:11px;color:var(--text3);display:flex;align-items:center;gap:4px}
+.fc-counter{text-align:center;font-size:13px;color:var(--text2);font-weight:500;margin-bottom:.75rem}
+.rating-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:1rem}
+
+/* SR MODE */
+.sr-card{border-radius:16px;background:var(--surface);border:1px solid var(--border);overflow:hidden;max-width:580px;margin:0 auto 1rem}
+.sr-header{background:linear-gradient(135deg,rgba(124,106,245,.15),rgba(96,165,250,.08));padding:1.25rem 1.5rem;border-bottom:1px solid var(--border)}
+.sr-body{padding:1.5rem}
+.sr-due-label{display:inline-flex;align-items:center;gap:5px;background:var(--amber-dim);color:var(--amber);border-radius:999px;padding:3px 10px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;margin-bottom:.75rem}
+.sr-q{font-family:'Syne',sans-serif;font-size:22px;font-weight:700;margin-bottom:.5rem}
+.sr-meta{font-size:12px;color:var(--text3)}
+.sr-answer-reveal{margin-top:1rem;border-top:1px solid var(--border);padding-top:1rem}
+.sr-answer-text{font-size:18px;font-weight:600;color:#d4c8ff;margin-bottom:1rem}
+.sr-buttons{display:flex;gap:8px;flex-wrap:wrap}
+.sr-btn{flex:1;min-width:70px;padding:12px 8px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--surface2);cursor:pointer;font-family:inherit;font-size:12px;font-weight:600;transition:all .18s;color:var(--text2);text-align:center}
+.sr-btn:hover{transform:translateY(-2px)}
+.sr-btn.again{border-color:rgba(255,107,107,.3);color:var(--red);background:var(--red-dim)}
+.sr-btn.hard{border-color:rgba(255,209,102,.3);color:var(--amber);background:var(--amber-dim)}
+.sr-btn.good{border-color:rgba(124,106,245,.3);color:var(--accent2);background:var(--accent-dim)}
+.sr-btn.easy{border-color:rgba(56,217,169,.3);color:var(--green);background:var(--green-dim)}
+.sr-btn span{display:block;font-size:10px;opacity:.7;margin-top:2px;font-weight:400}
+.sr-empty{text-align:center;padding:3rem;color:var(--text2)}
+.sr-empty .big-emoji{font-size:56px;display:block;margin-bottom:1rem}
+
+/* STATS */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.75rem;margin-bottom:1.5rem}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:1rem;text-align:center}
+.stat-value{font-family:'Syne',sans-serif;font-size:30px;font-weight:800;background:linear-gradient(135deg,var(--accent2),#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.stat-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-top:4px;font-weight:600}
+.heatmap{display:grid;grid-template-columns:repeat(30,1fr);gap:3px;margin-bottom:1.5rem}
+.hmap-cell{aspect-ratio:1;border-radius:3px;background:var(--surface2);transition:background .2s}
+.hmap-cell.l1{background:rgba(124,106,245,.25)}
+.hmap-cell.l2{background:rgba(124,106,245,.5)}
+.hmap-cell.l3{background:rgba(124,106,245,.8)}
+.hmap-cell.l4{background:var(--accent)}
+.category-bar{margin-bottom:.75rem}
+.cat-label{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px}
+.cat-bar-bg{height:6px;background:var(--surface2);border-radius:999px;overflow:hidden}
+.cat-bar-fill{height:100%;background:linear-gradient(90deg,var(--accent),#a78bfa);border-radius:999px;transition:width .8s ease}
+
+/* TRUE/FALSE */
+.tf-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:2rem;max-width:580px;margin:0 auto;text-align:center;position:relative;overflow:hidden}
+.tf-card::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,var(--accent-dim),transparent);pointer-events:none}
+.tf-timer-ring{width:70px;height:70px;margin:0 auto 1.25rem;position:relative}
+.tf-timer-text{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:var(--accent2)}
+.tf-q{font-family:'Syne',sans-serif;font-size:22px;font-weight:700;margin-bottom:.5rem;min-height:80px;display:flex;align-items:center;justify-content:center;line-height:1.3}
+.tf-claim{font-size:16px;color:var(--text2);margin-bottom:2rem;padding:1rem;background:var(--surface2);border-radius:var(--r-sm);border-left:3px solid var(--accent)}
+.tf-btns{display:flex;gap:1rem;justify-content:center}
+.tf-btn{flex:1;max-width:140px;padding:16px;border-radius:var(--r);font-family:'Syne',sans-serif;font-size:16px;font-weight:700;cursor:pointer;border:2px solid;transition:all .2s;background:none}
+.tf-btn.true-btn{border-color:rgba(56,217,169,.4);color:var(--green)}
+.tf-btn.true-btn:hover{background:var(--green-dim);transform:scale(1.04)}
+.tf-btn.false-btn{border-color:rgba(255,107,107,.4);color:var(--red)}
+.tf-btn.false-btn:hover{background:var(--red-dim);transform:scale(1.04)}
+.tf-btn.correct{background:var(--green-dim);border-color:var(--green)}
+.tf-btn.wrong{background:var(--red-dim);border-color:var(--red)}
+.tf-score{display:flex;align-items:center;justify-content:center;gap:1.5rem;margin-bottom:1rem}
+.tf-score-item{text-align:center}
+.tf-score-num{font-family:'Syne',sans-serif;font-size:22px;font-weight:800}
+.tf-streak{font-size:12px;color:var(--text3);margin-top:.5rem}
+
+/* TEST */
+.q-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:1.5rem;margin-bottom:1rem}
+.q-num{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:.75rem;font-family:'Syne',sans-serif}
+.q-text{font-family:'Syne',sans-serif;font-size:20px;font-weight:700;margin-bottom:1.25rem;line-height:1.3}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{display:flex;align-items:center;gap:12px;padding:13px 16px;border:1.5px solid var(--border2);border-radius:var(--r-sm);cursor:pointer;transition:all .18s;font-size:14px;background:var(--surface2);color:var(--text)}
+.opt:hover:not(.dis){border-color:var(--accent);background:var(--accent-dim)}
+.opt.sel{border-color:var(--accent);background:var(--accent-dim)}
+.opt.ok{border-color:var(--green);background:var(--green-dim);color:var(--green)}
+.opt.ng{border-color:var(--red);background:var(--red-dim);color:var(--red)}
+.opt.dis{cursor:default}
+.opt-ltr{width:28px;height:28px;border-radius:50%;background:var(--surface3);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;color:var(--text2);font-family:'Syne',sans-serif}
+.opt.ok .opt-ltr{background:var(--green);color:#fff}
+.opt.ng .opt-ltr{background:var(--red);color:#fff}
+.opt.sel .opt-ltr{background:var(--accent);color:#fff}
+
+/* WRITE */
+.w-input{width:100%;padding:14px 16px;border:1.5px solid var(--border2);border-radius:var(--r-sm);font-size:16px;background:var(--surface2);color:var(--text);outline:none;transition:border-color .18s;font-family:inherit}
+.w-input:focus{border-color:var(--accent)}
+.w-input.ok{border-color:var(--green);background:var(--green-dim)}
+.w-input.ng{border-color:var(--red);background:var(--red-dim)}
+
+/* MATCH */
+.match-grid{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+.match-item{padding:14px;border:1.5px solid var(--border2);border-radius:var(--r-sm);cursor:pointer;font-size:13px;background:var(--surface2);color:var(--text);transition:all .18s;text-align:center;line-height:1.4;word-break:break-word}
+.match-item:hover{border-color:var(--accent);background:var(--accent-dim)}
+.match-item.sel{border-color:var(--accent);background:var(--accent-dim);color:var(--accent2)}
+.match-item.matched{border-color:var(--green);background:var(--green-dim);color:var(--green);cursor:default;opacity:.6}
+.match-item.err{border-color:var(--red);background:var(--red-dim)}
+
+/* RESULTS */
+.res-big{text-align:center;padding:2rem 1rem}
+.res-score{font-family:'Syne',sans-serif;font-size:72px;font-weight:800;background:linear-gradient(135deg,var(--accent2),#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1}
+.res-label{font-size:18px;font-weight:600;color:var(--text2);margin-top:.5rem;margin-bottom:1.5rem}
+.res-pills{display:flex;gap:.75rem;justify-content:center;flex-wrap:wrap;margin-bottom:2rem}
+.res-pill{padding:8px 18px;border-radius:999px;font-size:14px;font-weight:600}
+.res-pill.ok{background:var(--green-dim);color:var(--green)}
+.res-pill.ng{background:var(--red-dim);color:var(--red)}
+
+/* IMPORT */
+.drop-zone{border:2px dashed var(--border2);border-radius:var(--r);padding:2.5rem;text-align:center;cursor:pointer;transition:all .2s;background:var(--surface2);position:relative;overflow:hidden}
+.drop-zone:hover,.drop-zone.over{border-color:var(--accent);background:var(--accent-dim)}
+.drop-zone svg{width:42px;height:42px;color:var(--text3);margin-bottom:12px;display:block;margin-left:auto;margin-right:auto}
+.drop-title{font-family:'Syne',sans-serif;font-size:17px;font-weight:700;margin-bottom:4px}
+.drop-sub{font-size:13px;color:var(--text2)}
+.json-ta{width:100%;min-height:180px;padding:1rem;border:1.5px solid var(--border2);border-radius:var(--r-sm);font-family:'Courier New',monospace;font-size:12.5px;background:var(--surface2);color:var(--text);outline:none;resize:vertical;transition:border-color .18s;margin-top:1rem;line-height:1.6}
+.json-ta:focus{border-color:var(--accent)}
+pre.schema{font-size:12px;color:var(--text2);background:var(--surface2);padding:1rem;border-radius:var(--r-sm);overflow-x:auto;line-height:1.7;border-left:3px solid var(--accent)}
+
+/* MODE CARDS */
+.mode-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:.875rem;margin-bottom:2rem}
+.mode-card{background:var(--surface);border:1.5px solid var(--border);border-radius:var(--r);padding:1.4rem;cursor:pointer;transition:all .2s;position:relative;overflow:hidden}
+.mode-card::before{content:'';position:absolute;inset:0;opacity:0;transition:opacity .2s}
+.mode-card:hover{border-color:rgba(124,106,245,.4);transform:translateY(-2px);box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.mode-card:hover::before{opacity:1}
+.mode-icon{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;margin-bottom:.875rem;font-size:18px}
+.mode-title{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;margin-bottom:4px}
+.mode-desc{font-size:12px;color:var(--text2);line-height:1.5}
+.mode-new{position:absolute;top:10px;right:10px;font-size:9px;font-weight:700;background:linear-gradient(135deg,var(--accent),#a78bfa);color:#fff;padding:2px 7px;border-radius:999px;text-transform:uppercase;letter-spacing:.5px}
+
+/* EMPTY */
+.empty{text-align:center;padding:4rem 2rem;color:var(--text3)}
+.empty svg{width:60px;height:60px;margin-bottom:1rem;opacity:.3;display:block;margin-left:auto;margin-right:auto}
+.empty h3{font-family:'Syne',sans-serif;font-size:18px;color:var(--text2);margin-bottom:.5rem;font-weight:700}
+
+/* TOAST */
+.toast{position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%) translateY(8px);background:var(--surface);border:1px solid var(--border2);color:var(--text);padding:10px 20px;border-radius:999px;font-size:13px;font-weight:500;opacity:0;transition:all .3s;pointer-events:none;z-index:999;white-space:nowrap;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* MOBILE */
+.bottom-nav{display:none;position:fixed;bottom:0;left:0;right:0;background:rgba(22,22,29,.95);backdrop-filter:blur(20px);border-top:1px solid var(--border);z-index:200;padding-bottom:env(safe-area-inset-bottom)}
+.bnav-items{display:flex}
+.bnav-item{flex:1;display:flex;flex-direction:column;align-items:center;padding:8px 4px;cursor:pointer;gap:3px;border:none;background:none;color:var(--text3);font-size:9.5px;font-family:inherit;transition:color .15s;font-weight:600;letter-spacing:.3px}
+.bnav-item.active,.bnav-item:hover{color:var(--accent2)}
+.bnav-item svg{width:22px;height:22px}
+
+/* DIVIDER */
+.divider{height:1px;background:var(--border);margin:1.25rem 0}
+
+@media(max-width:768px){
+  .sidebar{display:none}
+  .bottom-nav{display:block}
+  .main{padding:1rem;padding-bottom:80px}
+  .ph-title{font-size:20px}
+  .mode-grid{grid-template-columns:1fr 1fr}
+  .deck-grid{grid-template-columns:1fr}
+  .fc-text{font-size:22px}
+  .stats-grid{grid-template-columns:repeat(2,1fr)}
+  .match-grid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:420px){
+  .mode-grid{grid-template-columns:1fr}
+  .tf-btns{gap:.5rem}
+  .sr-buttons{gap:6px}
+}
+</style>
+</head>
+<body>
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+
+<nav class="nav">
+  <span class="logo">FlashLearn</span>
+  <div class="nav-right">
+    <div class="streak-badge" onclick="showScreen('stats')" title="Statystyki">
+      🔥 <span id="nav-streak">0</span> dni
+    </div>
+    <button class="nav-btn primary" onclick="showScreen('import')">+ Nowy zestaw</button>
+  </div>
+</nav>
+
+<div class="layout">
+<aside class="sidebar">
+  <div class="sidebar-section">Główne</div>
+  <div class="sidebar-item active" onclick="navTo('home',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+    Moje zestawy
+  </div>
+  <div class="sidebar-item" onclick="navTo('stats',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+    Statystyki
+  </div>
+  <div class="sidebar-item" onclick="navTo('import',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+    Importuj JSON
+  </div>
+  <div class="sidebar-section" style="margin-top:8px">Tryby nauki</div>
+  <div class="sidebar-item" onclick="if(currentDeck)startFlashcards();else showScreen('home')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+    Fiszki
+  </div>
+  <div class="sidebar-item" onclick="if(currentDeck)startTest();else showScreen('home')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+    Test
+  </div>
+  <div class="sidebar-item" onclick="if(currentDeck)startWriteTest();else showScreen('home')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4z"/></svg>
+    Pisanie
+  </div>
+  <div class="sidebar-item" onclick="if(currentDeck)startMatch();else showScreen('home')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+    Dopasuj
+  </div>
+  <div class="sidebar-section" style="margin-top:8px">Nowe funkcje</div>
+  <div class="sidebar-item" onclick="if(currentDeck)startSR();else showScreen('home')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+    Spaced Repetition
+    <span class="sidebar-new-badge">NEW</span>
+  </div>
+  <div class="sidebar-item" onclick="if(currentDeck)startTrueFalse();else showScreen('home')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    Prawda / Fałsz
+    <span class="sidebar-new-badge">NEW</span>
+  </div>
+</aside>
+
+<main class="main">
+
+<!-- HOME -->
+<div id="screen-home" class="screen active">
+  <div class="ph">
+    <div>
+      <div class="ph-title">Moje zestawy</div>
+      <div class="ph-sub" id="home-sub">Zacznij naukę – wybierz zestaw</div>
+    </div>
+    <div class="ph-actions">
+      <button class="btn btn-primary" onclick="showScreen('import')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Nowy zestaw
+      </button>
+    </div>
+  </div>
+  <div id="deck-list" class="deck-grid"></div>
+  <div id="no-decks" class="empty" style="display:none">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+    <h3>Brak zestawów</h3>
+    <p style="margin-bottom:1.5rem;font-size:14px">Zaimportuj plik JSON aby zacząć</p>
+    <button class="btn btn-primary" onclick="showScreen('import')">Importuj JSON</button>
+  </div>
+</div>
+
+<!-- IMPORT -->
+<div id="screen-import" class="screen">
+  <div class="ph">
+    <button class="ph-back" onclick="showScreen('home')">← Wróć</button>
+    <div><div class="ph-title">Importuj zestaw</div></div>
+  </div>
+  <div class="card" style="margin-bottom:1rem">
+    <div id="drop-area" class="drop-zone">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      <div class="drop-title">Przeciągnij plik JSON</div>
+      <div class="drop-sub">lub kliknij, żeby wybrać plik</div>
+      <input type="file" id="json-file" accept=".json" style="display:none" onchange="loadFile(this)">
+    </div>
+    <div style="text-align:center;margin:1rem 0;color:var(--text3);font-size:12px">— lub wklej JSON ręcznie —</div>
+    <textarea class="json-ta" id="json-paste" placeholder='{"title":"Mój zestaw","cards":[{"front":"...","back":"..."}]}'></textarea>
+    <div style="display:flex;gap:8px;margin-top:1rem;flex-wrap:wrap">
+      <button class="btn btn-primary" onclick="importJSON()">Importuj</button>
+      <button class="btn" onclick="loadExample()">Załaduj przykład</button>
+    </div>
+  </div>
+  <div class="card">
+    <div style="font-size:13px;font-weight:700;margin-bottom:10px;font-family:'Syne',sans-serif">Format JSON</div>
+    <pre class="schema">{
+  "title": "Nazwa zestawu",
+  "cards": [
+    { "front": "Termin",    "back": "Definicja" },
+    { "front": "Pytanie",   "back": "Odpowiedź",  "hint": "Podpowiedź" },
+    { "front": "Pojęcie",   "back": "Opis",        "category": "Kategoria" },
+    { "front": "Słowo",     "back": "Tłumaczenie", "image": "https://..." }
+  ]
+}</pre>
+  </div>
+</div>
+
+<!-- DECK VIEW -->
+<div id="screen-deck" class="screen">
+  <div class="ph">
+    <button class="ph-back" onclick="showScreen('home')">← Zestawy</button>
+    <div>
+      <div class="ph-title" id="deck-title"></div>
+      <div class="ph-sub" id="deck-subtitle"></div>
+    </div>
+    <div class="ph-actions">
+      <button class="btn btn-sm btn-ghost" onclick="deleteCurrent()">🗑 Usuń</button>
+    </div>
+  </div>
+  <div class="mode-grid">
+    <div class="mode-card" onclick="startFlashcards()">
+      <div class="mode-icon" style="background:var(--accent-dim)">🃏</div>
+      <div class="mode-title">Fiszki</div>
+      <div class="mode-desc">Przeglądaj i oceniaj – klasyczna nauka</div>
+    </div>
+    <div class="mode-card" onclick="startTest()">
+      <div class="mode-icon" style="background:var(--green-dim)">✅</div>
+      <div class="mode-title">Test</div>
+      <div class="mode-desc">Wybierz jedną z 4 opcji</div>
+    </div>
+    <div class="mode-card" onclick="startWriteTest()">
+      <div class="mode-icon" style="background:var(--amber-dim)">✍️</div>
+      <div class="mode-title">Pisanie</div>
+      <div class="mode-desc">Wpisz odpowiedź z pamięci</div>
+    </div>
+    <div class="mode-card" onclick="startMatch()">
+      <div class="mode-icon" style="background:rgba(96,165,250,.12)">🔗</div>
+      <div class="mode-title">Dopasuj</div>
+      <div class="mode-desc">Połącz pary na czas</div>
+    </div>
+    <div class="mode-card" onclick="startSR()">
+      <div class="mode-icon" style="background:var(--amber-dim)">🧠</div>
+      <div class="mode-title">Spaced Repetition</div>
+      <div class="mode-desc">Inteligentne powtórki SM-2</div>
+      <span class="mode-new">NEW</span>
+    </div>
+    <div class="mode-card" onclick="startTrueFalse()">
+      <div class="mode-icon" style="background:var(--red-dim)">⚡</div>
+      <div class="mode-title">Prawda / Fałsz</div>
+      <div class="mode-desc">Szybkie pytania na czas</div>
+      <span class="mode-new">NEW</span>
+    </div>
+  </div>
+  <div class="card">
+    <div style="font-family:'Syne',sans-serif;font-size:14px;font-weight:700;margin-bottom:12px">Podgląd fiszek</div>
+    <div id="card-preview"></div>
+  </div>
+</div>
+
+<!-- FLASHCARDS -->
+<div id="screen-flashcards" class="screen">
+  <div class="ph">
+    <button class="ph-back" onclick="backToDeck()">← Zestaw</button>
+    <div><div class="ph-title">Fiszki</div></div>
+    <div class="ph-actions"><button class="btn btn-sm" onclick="shuffleCards()">🔀 Tasuj</button></div>
+  </div>
+  <div class="pbar"><div class="pbar-fill" id="fc-pbar" style="width:0%"></div></div>
+  <div class="fc-counter" id="fc-counter"></div>
+  <div class="fc-scene">
+    <div class="fc" id="flashcard" onclick="flipCard()" style="height:260px">
+      <div class="fc-face fc-front">
+        <span class="fc-label">Pytanie</span>
+        <span class="fc-category" id="fc-cat" style="display:none"></span>
+        <img id="fc-img" class="fc-img" style="display:none" alt="">
+        <div class="fc-text" id="fc-front-text"></div>
+        <div class="fc-hint" id="fc-hint-text"></div>
+        <div class="fc-tap">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+          Kliknij aby obrócić
+        </div>
+      </div>
+      <div class="fc-face fc-back">
+        <span class="fc-label">Odpowiedź</span>
+        <div class="fc-text" id="fc-back-text"></div>
+      </div>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;justify-content:space-between;max-width:580px;margin:0 auto">
+    <button class="btn" onclick="prevCard()">← Poprzednia</button>
+    <button class="btn" onclick="nextCard()">Następna →</button>
+  </div>
+  <div class="rating-row" id="rating-btns" style="display:none;margin-top:1.25rem">
+    <button class="btn btn-red" onclick="rateCard(1)">😕 Nie wiem</button>
+    <button class="btn btn-amber" onclick="rateCard(2)">🤔 Słabo</button>
+    <button class="btn btn-green" onclick="rateCard(3)">✓ Umiem</button>
+  </div>
+  <div id="fc-done" style="display:none" class="res-big">
+    <div style="font-size:52px;margin-bottom:1rem">🎉</div>
+    <div class="ph-title" style="text-align:center">Koniec zestawu!</div>
+    <div style="color:var(--text2);margin:.75rem 0 2rem;font-size:14px" id="fc-stats"></div>
+    <button class="btn btn-primary" onclick="restartFC()">Powtórz od nowa</button>
+    <button class="btn" onclick="restartWeak()" style="margin-left:8px">Powtórz słabe</button>
+  </div>
+</div>
+
+<!-- TEST -->
+<div id="screen-test" class="screen">
+  <div class="ph">
+    <button class="ph-back" onclick="backToDeck()">← Zestaw</button>
+    <div><div class="ph-title">Test wielokrotnego wyboru</div></div>
+    <div class="ph-actions"><span id="test-prog-lbl" style="font-size:13px;color:var(--text2)"></span></div>
+  </div>
+  <div class="pbar"><div class="pbar-fill" id="test-pbar" style="width:0%"></div></div>
+  <div id="test-qs"></div>
+  <div id="test-res" style="display:none" class="res-big">
+    <div class="res-score" id="res-sc"></div>
+    <div class="res-label" id="res-lb"></div>
+    <div class="res-pills"><div class="res-pill ok" id="res-ok"></div><div class="res-pill ng" id="res-ng"></div></div>
+    <button class="btn btn-primary" onclick="startTest()">Spróbuj ponownie</button>
+    <button class="btn" onclick="backToDeck()" style="margin-left:8px">Wróć</button>
+  </div>
+</div>
+
+<!-- WRITE -->
+<div id="screen-write" class="screen">
+  <div class="ph">
+    <button class="ph-back" onclick="backToDeck()">← Zestaw</button>
+    <div><div class="ph-title">Pisanie z pamięci</div></div>
+    <div class="ph-actions"><span id="write-prog-lbl" style="font-size:13px;color:var(--text2)"></span></div>
+  </div>
+  <div class="pbar"><div class="pbar-fill" id="write-pbar" style="width:0%"></div></div>
+  <div id="write-qs"></div>
+  <div id="write-res" style="display:none" class="res-big">
+    <div class="res-score" id="wres-sc"></div>
+    <div class="res-label" id="wres-lb"></div>
+    <div class="res-pills"><div class="res-pill ok" id="wres-ok"></div><div class="res-pill ng" id="wres-ng"></div></div>
+    <button class="btn btn-primary" onclick="startWriteTest()">Spróbuj ponownie</button>
+    <button class="btn" onclick="backToDeck()" style="margin-left:8px">Wróć</button>
+  </div>
+</div>
+
+<!-- MATCH -->
+<div id="screen-match" class="screen">
+  <div class="ph">
+    <button class="ph-back" onclick="backToDeck()">← Zestaw</button>
+    <div><div class="ph-title">Dopasuj pary</div></div>
+    <div class="ph-actions"><div id="match-timer" style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--accent2)"></div></div>
+  </div>
+  <div class="match-grid" id="match-board"></div>
+  <div id="match-done" style="display:none" class="res-big">
+    <div style="font-size:52px;margin-bottom:.5rem">⚡</div>
+    <div class="res-score" id="match-t"></div>
+    <div class="res-label">Twój czas</div>
+    <button class="btn btn-primary" onclick="startMatch()" style="margin-top:1rem">Zagraj ponownie</button>
+    <button class="btn" onclick="backToDeck()" style="margin-left:8px">Wróć</button>
+  </div>
+</div>
+
+<!-- SPACED REPETITION -->
+<div id="screen-sr" class="screen">
+  <div class="ph">
+    <button class="ph-back" onclick="backToDeck()">← Zestaw</button>
+    <div>
+      <div class="ph-title">Spaced Repetition</div>
+      <div class="ph-sub">Algorytm SM-2 – ucz się mądrze</div>
+    </div>
+    <div class="ph-actions"><span id="sr-due-count" style="font-size:13px;color:var(--amber)"></span></div>
+  </div>
+  <div id="sr-content"></div>
+</div>
+
+<!-- TRUE/FALSE -->
+<div id="screen-tf" class="screen">
+  <div class="ph">
+    <button class="ph-back" onclick="backToDeck()">← Zestaw</button>
+    <div><div class="ph-title">Prawda czy Fałsz</div></div>
+    <div class="ph-actions">
+      <div class="tf-score">
+        <div class="tf-score-item"><div class="tf-score-num" id="tf-sc" style="color:var(--green)">0</div><div style="font-size:10px;color:var(--text3)">DOBRZE</div></div>
+        <div class="tf-score-item"><div class="tf-score-num" id="tf-sc-w" style="color:var(--red)">0</div><div style="font-size:10px;color:var(--text3)">ŹLE</div></div>
+      </div>
+    </div>
+  </div>
+  <div id="tf-content"></div>
+  <div id="tf-done" style="display:none" class="res-big">
+    <div style="font-size:52px;margin-bottom:1rem">⚡</div>
+    <div class="res-score" id="tf-final-sc"></div>
+    <div class="res-label" id="tf-final-lb"></div>
+    <div class="res-pills"><div class="res-pill ok" id="tf-final-ok"></div><div class="res-pill ng" id="tf-final-ng"></div></div>
+    <button class="btn btn-primary" onclick="startTrueFalse()">Zagraj ponownie</button>
+    <button class="btn" onclick="backToDeck()" style="margin-left:8px">Wróć</button>
+  </div>
+</div>
+
+<!-- STATS -->
+<div id="screen-stats" class="screen">
+  <div class="ph">
+    <div><div class="ph-title">Statystyki</div><div class="ph-sub">Twój postęp w nauce</div></div>
+  </div>
+  <div class="stats-grid" id="stats-grid"></div>
+  <div class="card" style="margin-bottom:1rem">
+    <div style="font-family:'Syne',sans-serif;font-size:14px;font-weight:700;margin-bottom:1rem">Aktywność (ostatnie 30 dni)</div>
+    <div class="heatmap" id="heatmap"></div>
+    <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text3)">
+      <span>Mniej</span>
+      <div style="width:12px;height:12px;border-radius:3px;background:var(--surface2)"></div>
+      <div style="width:12px;height:12px;border-radius:3px;background:rgba(124,106,245,.3)"></div>
+      <div style="width:12px;height:12px;border-radius:3px;background:rgba(124,106,245,.6)"></div>
+      <div style="width:12px;height:12px;border-radius:3px;background:var(--accent)"></div>
+      <span>Więcej</span>
+    </div>
+  </div>
+  <div class="card" id="category-stats" style="margin-bottom:1rem"></div>
+  <div class="card">
+    <div style="font-family:'Syne',sans-serif;font-size:14px;font-weight:700;margin-bottom:12px">Historia sesji</div>
+    <div id="session-history"></div>
+  </div>
+</div>
+
+</main>
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <div class="bnav-items">
+    <button class="bnav-item active" onclick="navMobile('home',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+      Zestawy
+    </button>
+    <button class="bnav-item" onclick="navMobile('sr',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+      SR
+    </button>
+    <button class="bnav-item" onclick="navMobile('tf',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      P/F
+    </button>
+    <button class="bnav-item" onclick="navMobile('stats',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      Statystyki
+    </button>
+    <button class="bnav-item" onclick="navMobile('import',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      Import
+    </button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── STATE ────────────────────────────────────────────────────────────────────
+let decks = JSON.parse(localStorage.getItem('fl_decks2') || '[]');
+let stats = JSON.parse(localStorage.getItem('fl_stats2') || '{"streak":0,"lastDate":"","totalCards":0,"sessions":[],"activity":{}}');
+let srData = JSON.parse(localStorage.getItem('fl_sr2') || '{}');
+let currentDeck = null;
+let fcCards = [], fcIdx = 0, fcFlipped = false, fcRatings = {};
+let testSt = {}, matchSt = {}, matchTI = null, tfSt = {}, tfTI = null, srSt = {};
+
+// ─── UTILS ───────────────────────────────────────────────────────────────────
+function save() { localStorage.setItem('fl_decks2', JSON.stringify(decks)); }
+function saveStats() { localStorage.setItem('fl_stats2', JSON.stringify(stats)); }
+function saveSR() { localStorage.setItem('fl_sr2', JSON.stringify(srData)); }
+function shuffle(a) { const b=[...a]; for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]} return b; }
+function today() { return new Date().toISOString().split('T')[0]; }
+function toast(m) { const t=document.getElementById('toast'); t.textContent=m; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2400); }
+
+function recordActivity(n=1) {
+  const d = today();
+  stats.activity[d] = (stats.activity[d]||0) + n;
+  stats.totalCards += n;
+  const last = stats.lastDate;
+  if (last !== d) {
+    const yesterday = new Date(); yesterday.setDate(yesterday.getDate()-1);
+    const ys = yesterday.toISOString().split('T')[0];
+    stats.streak = (last === ys) ? stats.streak + 1 : 1;
+    stats.lastDate = d;
+  }
+  document.getElementById('nav-streak').textContent = stats.streak;
+  saveStats();
+}
+
+function addSession(mode, score, total) {
+  stats.sessions.unshift({ date: today(), mode, score, total });
+  stats.sessions = stats.sessions.slice(0, 30);
+  saveStats();
+}
+
+// ─── NAVIGATION ──────────────────────────────────────────────────────────────
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+  if (id==='stats') renderStats();
+  window.scrollTo(0,0);
+}
+function navTo(id, el) {
+  document.querySelectorAll('.sidebar-item').forEach(s=>s.classList.remove('active'));
+  el.classList.add('active');
+  if (id==='sr') { if(currentDeck) startSR(); else showScreen('home'); return; }
+  if (id==='tf') { if(currentDeck) startTrueFalse(); else showScreen('home'); return; }
+  showScreen(id);
+}
+function navMobile(id, el) {
+  document.querySelectorAll('.bnav-item').forEach(s=>s.classList.remove('active'));
+  el.classList.add('active');
+  if (id==='sr') { if(currentDeck) startSR(); else { showScreen('home'); toast('Wybierz najpierw zestaw'); } return; }
+  if (id==='tf') { if(currentDeck) startTrueFalse(); else { showScreen('home'); toast('Wybierz najpierw zestaw'); } return; }
+  showScreen(id);
+}
+function backToDeck() {
+  if(matchTI){clearInterval(matchTI);matchTI=null;}
+  if(tfTI){clearInterval(tfTI);tfTI=null;}
+  if(currentDeck) openDeck(decks.indexOf(currentDeck));
+  else showScreen('home');
+}
+
+// ─── HOME ────────────────────────────────────────────────────────────────────
+function renderDecks() {
+  const list = document.getElementById('deck-list');
+  const empty = document.getElementById('no-decks');
+  document.getElementById('home-sub').textContent =
+    decks.length ? `${decks.length} zestaw${decks.length>1?'ów':''} · ${stats.totalCards} powtórzonych fiszek` : 'Zacznij naukę – zaimportuj zestaw';
+  document.getElementById('nav-streak').textContent = stats.streak;
+  list.innerHTML = '';
+  if (!decks.length) { empty.style.display=''; return; }
+  empty.style.display = 'none';
+  decks.forEach((deck,i) => {
+    const cats = [...new Set(deck.cards.map(c=>c.category).filter(Boolean))];
+    const srKey = deck.title;
+    const due = deck.cards.filter((c,ci) => {
+      const k = srKey+'_'+ci;
+      if (!srData[k]) return true;
+      return new Date(srData[k].nextReview) <= new Date();
+    }).length;
+    const catBadges = cats.slice(0,3).map(c=>`<span class="deck-tag">${c}</span>`).join('');
+    list.innerHTML += `
+    <div class="deck-card" onclick="openDeck(${i})">
+      <div class="deck-strip"></div>
+      <div class="deck-title">${deck.title}</div>
+      <div class="deck-count">${deck.cards.length} fiszek${due<deck.cards.length ? ` · <span style="color:var(--amber)">${due} do powtórki</span>` : ''}</div>
+      ${catBadges}
+      <div class="deck-actions">
+        <button class="btn btn-sm btn-primary" onclick="event.stopPropagation();openDeckMode(${i},'fc')">Fiszki</button>
+        <button class="btn btn-sm" onclick="event.stopPropagation();openDeckMode(${i},'test')">Test</button>
+        <button class="btn btn-sm" style="border-color:rgba(255,209,102,.2);color:var(--amber)" onclick="event.stopPropagation();openDeckMode(${i},'sr')">🧠 SR</button>
+        <button class="btn btn-sm btn-ghost" onclick="event.stopPropagation();deleteDeck(${i})">🗑</button>
+      </div>
+    </div>`;
+  });
+}
+
+function openDeck(i) {
+  currentDeck = decks[i];
+  document.getElementById('deck-title').textContent = currentDeck.title;
+  document.getElementById('deck-subtitle').textContent = `${currentDeck.cards.length} fiszek`;
+  const cats = [...new Set(currentDeck.cards.map(c=>c.category).filter(Boolean))];
+  if (cats.length) document.getElementById('deck-subtitle').textContent += ' · ' + cats.join(', ');
+  const prev = document.getElementById('card-preview');
+  prev.innerHTML = currentDeck.cards.slice(0,6).map(c=>`
+    <div style="display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)">
+      <div style="flex:1;font-size:13.5px;font-weight:600">${c.front}</div>
+      <div style="flex:1;font-size:13px;color:var(--text2)">${c.back}</div>
+    </div>`).join('') +
+    (currentDeck.cards.length>6 ? `<div style="padding:10px 0;font-size:12px;color:var(--text3)">+${currentDeck.cards.length-6} więcej...</div>` : '');
+  showScreen('deck');
+}
+
+function openDeckMode(i, mode) {
+  currentDeck = decks[i];
+  if(mode==='fc') startFlashcards();
+  else if(mode==='test') startTest();
+  else if(mode==='sr') startSR();
+}
+function deleteDeck(i) {
+  if(!confirm(`Usunąć "${decks[i].title}"?`)) return;
+  if(currentDeck===decks[i]) currentDeck=null;
+  decks.splice(i,1); save(); renderDecks(); toast('Zestaw usunięty');
+}
+function deleteCurrent() {
+  const i = decks.indexOf(currentDeck);
+  if(i>=0) deleteDeck(i);
+  showScreen('home');
+}
+
+// ─── IMPORT ──────────────────────────────────────────────────────────────────
+const da = document.getElementById('drop-area');
+da.addEventListener('click', ()=>document.getElementById('json-file').click());
+da.addEventListener('dragover', e=>{e.preventDefault();da.classList.add('over')});
+da.addEventListener('dragleave', ()=>da.classList.remove('over'));
+da.addEventListener('drop', e=>{
+  e.preventDefault(); da.classList.remove('over');
+  const f=e.dataTransfer.files[0]; if(!f) return;
+  const r=new FileReader(); r.onload=ev=>{document.getElementById('json-paste').value=ev.target.result; importJSON();}; r.readAsText(f);
+});
+function loadFile(inp) { const f=inp.files[0]; if(!f) return; const r=new FileReader(); r.onload=e=>{document.getElementById('json-paste').value=e.target.result;}; r.readAsText(f); }
+
+function importJSON() {
+  let raw = document.getElementById('json-paste').value.trim();
+  if(!raw){toast('Wklej lub wgraj JSON'); return;}
+  try {
+    let d = JSON.parse(raw);
+    if(Array.isArray(d)) d={title:'Zestaw '+(decks.length+1),cards:d};
+    if(!d.cards||!Array.isArray(d.cards)) throw new Error('Brak tablicy cards');
+    d.cards=d.cards.map(c=>({
+      front:String(c.front||c.question||c.term||''),
+      back:String(c.back||c.answer||c.definition||''),
+      hint:c.hint||'', category:c.category||'', image:c.image||''
+    })).filter(c=>c.front&&c.back);
+    if(!d.cards.length) throw new Error('Brak poprawnych fiszek');
+    decks.push(d); save(); renderDecks();
+    document.getElementById('json-paste').value='';
+    toast(`✓ Zaimportowano ${d.cards.length} fiszek`);
+    showScreen('home');
+  } catch(e){toast('Błąd: '+e.message);}
+}
+
+function loadExample() {
+  document.getElementById('json-paste').value=JSON.stringify({
+    "title":"Angielski – Polski (A2/B1)",
+    "cards":[
+      {"front":"butterfly","back":"motyl","category":"Przyroda","hint":"lata nad kwiatami"},
+      {"front":"knowledge","back":"wiedza","category":"Rzeczowniki"},
+      {"front":"grateful","back":"wdzięczny","category":"Przymiotniki"},
+      {"front":"eventually","back":"w końcu / ostatecznie","category":"Przysłówki","hint":"nie mylić z possibly"},
+      {"front":"borrow","back":"pożyczać od kogoś","category":"Czasowniki","hint":"borrow from ≠ lend to"},
+      {"front":"reliable","back":"niezawodny","category":"Przymiotniki"},
+      {"front":"wander","back":"wędrować / błąkać się","category":"Czasowniki"},
+      {"front":"exhausted","back":"wyczerpany do granic","category":"Przymiotniki","hint":"silniejsze niż tired"},
+      {"front":"opportunity","back":"okazja / szansa","category":"Rzeczowniki"},
+      {"front":"sunrise","back":"wschód słońca","category":"Przyroda"}
+    ]
+  },null,2);
+}
+
+// ─── FLASHCARDS ──────────────────────────────────────────────────────────────
+function startFlashcards() {
+  fcCards=shuffle([...currentDeck.cards]); fcIdx=0; fcFlipped=false; fcRatings={};
+  document.getElementById('fc-done').style.display='none';
+  document.getElementById('flashcard').style.display='';
+  document.getElementById('rating-btns').style.display='none';
+  showScreen('flashcards'); renderFC();
+}
+function renderFC() {
+  if(fcIdx>=fcCards.length){showFCDone();return;}
+  const c=fcCards[fcIdx];
+  document.getElementById('fc-front-text').textContent=c.front;
+  document.getElementById('fc-back-text').textContent=c.back;
+  const hint=document.getElementById('fc-hint-text'); hint.textContent=c.hint?'💡 '+c.hint:'';
+  const cat=document.getElementById('fc-cat');
+  if(c.category){cat.textContent=c.category;cat.style.display='';}else cat.style.display='none';
+  const img=document.getElementById('fc-img');
+  if(c.image){img.src=c.image;img.style.display='';}else img.style.display='none';
+  const fc=document.getElementById('flashcard'); fc.classList.remove('flipped'); fcFlipped=false;
+  document.getElementById('fc-counter').textContent=`${fcIdx+1} / ${fcCards.length}`;
+  document.getElementById('fc-pbar').style.width=((fcIdx/fcCards.length)*100)+'%';
+  document.getElementById('rating-btns').style.display='none';
+  recordActivity(0);
+}
+function flipCard(){
+  const fc=document.getElementById('flashcard'); fcFlipped=!fcFlipped; fc.classList.toggle('flipped',fcFlipped);
+  if(fcFlipped) document.getElementById('rating-btns').style.display='';
+}
+function nextCard(){if(fcIdx<fcCards.length-1){fcIdx++;renderFC();}else showFCDone();}
+function prevCard(){if(fcIdx>0){fcIdx--;renderFC();}}
+function rateCard(r){fcRatings[fcIdx]=r; recordActivity(1); fcIdx++; renderFC();}
+function shuffleCards(){fcCards=shuffle(fcCards);fcIdx=0;renderFC();}
+function showFCDone(){
+  document.getElementById('flashcard').style.display='none';
+  document.getElementById('rating-btns').style.display='none';
+  document.getElementById('fc-done').style.display='';
+  const r=Object.values(fcRatings);
+  const g=r.filter(x=>x===3).length, b=r.filter(x=>x===1).length;
+  document.getElementById('fc-stats').textContent=r.length?`Umiem: ${g}  Słabo: ${r.filter(x=>x===2).length}  Nie wiem: ${b}`:'';
+  document.getElementById('fc-pbar').style.width='100%';
+  addSession('Fiszki', g, r.length||fcCards.length);
+}
+function restartFC(){startFlashcards();}
+function restartWeak(){
+  const w=fcCards.filter((_,i)=>(fcRatings[i]||0)<3);
+  if(!w.length){toast('Brawo! Znasz wszystkie fiszki!');return;}
+  fcCards=shuffle(w);fcIdx=0;fcRatings={};
+  document.getElementById('fc-done').style.display='none';
+  document.getElementById('flashcard').style.display='';
+  renderFC();
+}
+
+// ─── TEST ────────────────────────────────────────────────────────────────────
+function startTest(){
+  if(!currentDeck) return;
+  const cards=shuffle([...currentDeck.cards]);
+  const qs=cards.map(card=>{
+    const w=shuffle(currentDeck.cards.filter(c=>c!==card)).slice(0,3).map(c=>c.back);
+    return {front:card.front,correct:card.back,opts:shuffle([card.back,...w]),answered:null};
+  });
+  testSt={qs,cur:0,score:0};
+  document.getElementById('test-res').style.display='none';
+  showScreen('test'); renderTestQ();
+}
+function renderTestQ(){
+  const {qs,cur}=testSt;
+  document.getElementById('test-prog-lbl').textContent=`${cur+1} / ${qs.length}`;
+  document.getElementById('test-pbar').style.width=((cur/qs.length)*100)+'%';
+  const q=qs[cur]; const L=['A','B','C','D'];
+  document.getElementById('test-qs').innerHTML=`
+    <div class="q-card">
+      <div class="q-num">Pytanie ${cur+1} z ${qs.length}</div>
+      <div class="q-text">${q.front}</div>
+      <div class="opts">${q.opts.map((o,i)=>`
+        <div class="opt" id="o${i}" onclick="answerTest(${i},'${o.replace(/'/g,"\\'")}')">
+          <span class="opt-ltr">${L[i]}</span><span>${o}</span>
+        </div>`).join('')}
+      </div>
+    </div>
+    <div style="text-align:right;margin-top:6px">
+      <button class="btn btn-ghost btn-sm" onclick="skipTest()">Pomiń</button>
+    </div>`;
+}
+function answerTest(idx,chosen){
+  const q=testSt.qs[testSt.cur]; if(q.answered) return;
+  q.answered=chosen; const ok=chosen===q.correct; if(ok) testSt.score++;
+  document.querySelectorAll('.opt').forEach((el,i)=>{
+    el.classList.add('dis');
+    if(q.opts[i]===q.correct) el.classList.add('ok');
+    else if(i===idx&&!ok) el.classList.add('ng');
+  });
+  recordActivity(1);
+  setTimeout(()=>{ testSt.cur++; if(testSt.cur>=testSt.qs.length) showTestRes(); else renderTestQ(); },1100);
+}
+function skipTest(){testSt.cur++;if(testSt.cur>=testSt.qs.length)showTestRes();else renderTestQ();}
+function showTestRes(){
+  const {score,qs}=testSt; const pct=Math.round((score/qs.length)*100);
+  document.getElementById('test-qs').innerHTML=''; document.getElementById('test-res').style.display='';
+  document.getElementById('res-sc').textContent=pct+'%';
+  document.getElementById('res-lb').textContent=pct>=80?'🎉 Świetny wynik!':pct>=50?'👍 Nieźle!':'💪 Ćwicz dalej!';
+  document.getElementById('res-ok').textContent=`✓ ${score} poprawne`;
+  document.getElementById('res-ng').textContent=`✗ ${qs.length-score} błędy`;
+  document.getElementById('test-pbar').style.width='100%';
+  addSession('Test', score, qs.length);
+}
+
+// ─── WRITE ───────────────────────────────────────────────────────────────────
+function startWriteTest(){
+  if(!currentDeck) return;
+  const qs=shuffle([...currentDeck.cards]).map(c=>({front:c.front,correct:c.back.toLowerCase().trim(),answered:null}));
+  testSt={qs,cur:0,score:0,mode:'write'};
+  document.getElementById('write-res').style.display='none';
+  showScreen('write'); renderWriteQ();
+}
+function renderWriteQ(){
+  const {qs,cur}=testSt;
+  document.getElementById('write-prog-lbl').textContent=`${cur+1} / ${qs.length}`;
+  document.getElementById('write-pbar').style.width=((cur/qs.length)*100)+'%';
+  const q=qs[cur];
+  document.getElementById('write-qs').innerHTML=`
+    <div class="q-card">
+      <div class="q-num">Pytanie ${cur+1} z ${qs.length}</div>
+      <div class="q-text">${q.front}</div>
+      <input class="w-input" id="wi" type="text" placeholder="Wpisz odpowiedź..." autocomplete="off" onkeydown="if(event.key==='Enter')checkWrite()">
+      <div id="wfb" style="margin-top:10px;font-size:13px;display:none"></div>
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <button class="btn btn-primary" onclick="checkWrite()" id="wchk">Sprawdź</button>
+        <button class="btn" onclick="nextWrite()" id="wnxt" style="display:none">Dalej →</button>
+      </div>
+    </div>`;
+  setTimeout(()=>document.getElementById('wi')?.focus(),80);
+}
+function checkWrite(){
+  const q=testSt.qs[testSt.cur]; const inp=document.getElementById('wi');
+  const ans=inp.value.trim().toLowerCase(); if(!ans) return;
+  const ok=ans===q.correct||q.correct.includes(ans)||ans.includes(q.correct.split('/')[0].trim());
+  q.answered=ans; if(ok) testSt.score++;
+  inp.classList.add(ok?'ok':'ng'); inp.disabled=true;
+  const fb=document.getElementById('wfb'); fb.style.display='';
+  fb.innerHTML=ok?`<span style="color:var(--green);font-weight:600">✓ Poprawnie!</span>`
+    :`<span style="color:var(--red);font-weight:600">✗ Błąd.</span> Poprawna: <strong style="color:var(--text)">${q.correct}</strong>`;
+  document.getElementById('wchk').style.display='none';
+  document.getElementById('wnxt').style.display='';
+  recordActivity(1);
+}
+function nextWrite(){
+  testSt.cur++;
+  if(testSt.cur>=testSt.qs.length){
+    const {score,qs}=testSt; const pct=Math.round((score/qs.length)*100);
+    document.getElementById('write-qs').innerHTML=''; document.getElementById('write-res').style.display='';
+    document.getElementById('wres-sc').textContent=pct+'%';
+    document.getElementById('wres-lb').textContent=pct>=80?'🎉 Świetnie!':pct>=50?'👍 Nieźle!':'💪 Ćwicz dalej!';
+    document.getElementById('wres-ok').textContent=`✓ ${score} poprawne`;
+    document.getElementById('wres-ng').textContent=`✗ ${qs.length-score} błędy`;
+    document.getElementById('write-pbar').style.width='100%';
+    addSession('Pisanie', score, qs.length);
+  } else renderWriteQ();
+}
+
+// ─── MATCH ───────────────────────────────────────────────────────────────────
+function startMatch(){
+  if(!currentDeck) return;
+  if(matchTI){clearInterval(matchTI);matchTI=null;}
+  const pick=shuffle([...currentDeck.cards]).slice(0,Math.min(8,currentDeck.cards.length));
+  const items=shuffle([...pick.map((c,i)=>({id:i,type:'f',text:c.front})),...pick.map((c,i)=>({id:i,type:'b',text:c.back}))]);
+  matchSt={items,matched:[],sel:null,start:Date.now()};
+  document.getElementById('match-done').style.display='none';
+  showScreen('match'); renderMatchBoard();
+  let s=0; document.getElementById('match-timer').textContent='0s';
+  matchTI=setInterval(()=>{s++;document.getElementById('match-timer').textContent=s+'s';},1000);
+}
+function renderMatchBoard(){
+  const b=document.getElementById('match-board'); b.innerHTML='';
+  matchSt.items.forEach((item,idx)=>{
+    if(matchSt.matched.includes(item.id+item.type)) return;
+    const el=document.createElement('div'); el.className='match-item';
+    el.textContent=item.text; el.dataset.idx=idx;
+    if(matchSt.sel?.idx===idx) el.classList.add('sel');
+    el.onclick=()=>selMatch(idx,el); b.appendChild(el);
+  });
+}
+function selMatch(idx,el){
+  const item=matchSt.items[idx];
+  if(!matchSt.sel){matchSt.sel={idx,item};el.classList.add('sel');return;}
+  const prev=matchSt.sel;
+  if(prev.idx===idx){matchSt.sel=null;renderMatchBoard();return;}
+  if(prev.item.id===item.id&&prev.item.type!==item.type){
+    matchSt.matched.push(prev.item.id+prev.item.type,item.id+item.type);
+    matchSt.sel=null; recordActivity(1);
+    el.classList.add('matched');
+    document.querySelectorAll('.match-item').forEach(d=>{if(parseInt(d.dataset.idx)===prev.idx)d.classList.add('matched');});
+    setTimeout(()=>{
+      renderMatchBoard();
+      if(matchSt.matched.length===matchSt.items.length){
+        clearInterval(matchTI);matchTI=null;
+        const t=Math.round((Date.now()-matchSt.start)/1000);
+        document.getElementById('match-board').innerHTML='';
+        document.getElementById('match-done').style.display='';
+        document.getElementById('match-t').textContent=t+'s';
+        addSession('Dopasuj', matchSt.matched.length/2, matchSt.items.length/2);
+      }
+    },350);
+  } else {
+    el.classList.add('err');
+    document.querySelectorAll('.match-item').forEach(d=>{if(parseInt(d.dataset.idx)===prev.idx)d.classList.add('err');});
+    setTimeout(()=>{matchSt.sel=null;renderMatchBoard();},600);
+  }
+}
+
+// ─── SPACED REPETITION (SM-2) ─────────────────────────────────────────────────
+function getSRKey(cardIdx) { return currentDeck.title + '_' + cardIdx; }
+
+function getSRCard(cardIdx) {
+  const k = getSRKey(cardIdx);
+  return srData[k] || { interval:1, ef:2.5, repetitions:0, nextReview: today() };
+}
+
+function updateSR(cardIdx, quality) {
+  // quality: 0=again, 1=hard, 2=good, 3=easy (maps to SM-2 0-5)
+  const qMap = [0, 2, 4, 5];
+  const q = qMap[quality];
+  let card = getSRCard(cardIdx);
+  if(q < 3) {
+    card.repetitions = 0; card.interval = 1;
+  } else {
+    if(card.repetitions === 0) card.interval = 1;
+    else if(card.repetitions === 1) card.interval = 6;
+    else card.interval = Math.round(card.interval * card.ef);
+    card.repetitions++;
+  }
+  card.ef = Math.max(1.3, card.ef + (0.1 - (5-q)*(0.08 + (5-q)*0.02)));
+  const next = new Date(); next.setDate(next.getDate() + card.interval);
+  card.nextReview = next.toISOString().split('T')[0];
+  srData[getSRKey(cardIdx)] = card;
+  saveSR();
+}
+
+function startSR() {
+  if(!currentDeck) return;
+  const due = currentDeck.cards.map((c,i)=>({...c,_idx:i})).filter(c=>{
+    const k=getSRKey(c._idx); if(!srData[k]) return true;
+    return new Date(srData[k].nextReview) <= new Date();
+  });
+  srSt = { due: shuffle(due), cur: 0, revealed: false, score: 0 };
+  document.getElementById('sr-due-count').textContent = due.length + ' do powtórki';
+  showScreen('sr'); renderSR();
+}
+
+function renderSR() {
+  const content = document.getElementById('sr-content');
+  const {due,cur,revealed} = srSt;
+  if(!due.length) {
+    content.innerHTML=`<div class="sr-empty"><span class="big-emoji">🎉</span><div style="font-family:'Syne',sans-serif;font-size:20px;font-weight:700;color:var(--text)">Wszystko powtórzone!</div><p style="margin:.75rem 0 1.5rem;color:var(--text2);font-size:14px">Świetna robota! Wróć jutro po kolejne powtórki.</p><button class="btn btn-primary" onclick="backToDeck()">Wróć do zestawu</button></div>`;
+    return;
+  }
+  if(cur>=due.length) {
+    content.innerHTML=`<div class="sr-empty"><span class="big-emoji">✅</span><div style="font-family:'Syne',sans-serif;font-size:20px;font-weight:700;color:var(--text)">Sesja ukończona!</div><p style="margin:.75rem 0 1.5rem;color:var(--text2);font-size:14px">Powtórzono ${due.length} fiszek.</p><button class="btn btn-primary" onclick="startSR()">Jeszcze raz</button><button class="btn" onclick="backToDeck()" style="margin-left:8px">Wróć</button></div>`;
+    addSession('Spaced Repetition', srSt.score, due.length);
+    return;
+  }
+  const c = due[cur];
+  const card = getSRCard(c._idx);
+  const progress = Math.round((cur/due.length)*100);
+  content.innerHTML = `
+    <div style="margin-bottom:1rem">
+      <div class="pbar"><div class="pbar-fill" style="width:${progress}%"></div></div>
+      <div style="font-size:12px;color:var(--text3);text-align:right">${cur+1} / ${due.length}</div>
+    </div>
+    <div class="sr-card">
+      <div class="sr-header">
+        <div class="sr-due-label">🔁 Powtórka</div>
+        <div class="sr-q">${c.front}</div>
+        <div class="sr-meta">Interwał: ${card.interval} dni · Powtórzeń: ${card.repetitions}</div>
+      </div>
+      <div class="sr-body" id="sr-body">
+        ${!revealed ? `
+          <p style="font-size:13px;color:var(--text2);margin-bottom:1rem">Przypomnij sobie odpowiedź, potem odkryj</p>
+          <button class="btn btn-primary" onclick="revealSR()">Odkryj odpowiedź</button>
+        ` : `
+          <div class="sr-answer-reveal">
+            <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--accent);margin-bottom:.5rem;font-family:'Syne',sans-serif">Odpowiedź</div>
+            <div class="sr-answer-text">${c.back}</div>
+            ${c.hint ? `<div style="font-size:12px;color:var(--text3);font-style:italic;margin-bottom:1rem">💡 ${c.hint}</div>` : ''}
+            <p style="font-size:12px;color:var(--text2);margin-bottom:.75rem">Jak dobrze pamiętałeś?</p>
+            <div class="sr-buttons">
+              <button class="sr-btn again" onclick="rateSR(0)">Nie wiem<span>Powtórz zaraz</span></button>
+              <button class="sr-btn hard" onclick="rateSR(1)">Trudne<span>+1 dzień</span></button>
+              <button class="sr-btn good" onclick="rateSR(2)">Dobrze<span>+${Math.round(card.interval*card.ef)} dni</span></button>
+              <button class="sr-btn easy" onclick="rateSR(3)">Łatwe<span>+${Math.round(card.interval*card.ef*1.3)} dni</span></button>
+            </div>
+          </div>
+        `}
+      </div>
+    </div>`;
+}
+
+function revealSR() { srSt.revealed = true; renderSR(); }
+function rateSR(q) {
+  updateSR(srSt.due[srSt.cur]._idx, q);
+  if(q >= 2) srSt.score++;
+  recordActivity(1);
+  srSt.cur++; srSt.revealed = false; renderSR();
+}
+
+// ─── TRUE / FALSE ─────────────────────────────────────────────────────────────
+function buildTFQuestions(cards) {
+  return shuffle([...cards]).map(card => {
+    const fake = shuffle(cards.filter(c=>c!==card))[0];
+    const showReal = Math.random() > 0.5;
+    return {
+      front: card.front,
+      claim: showReal ? card.back : (fake ? fake.back : card.back + ' (zmienione)'),
+      answer: showReal,
+      card
+    };
+  });
+}
+
+function startTrueFalse() {
+  if(!currentDeck) return;
+  if(tfTI){clearInterval(tfTI);tfTI=null;}
+  const qs = buildTFQuestions(currentDeck.cards);
+  tfSt = { qs, cur:0, score:0, wrong:0, answered:false, timeLeft:7 };
+  document.getElementById('tf-done').style.display='none';
+  document.getElementById('tf-sc').textContent='0';
+  document.getElementById('tf-sc-w').textContent='0';
+  showScreen('tf'); renderTF();
+}
+
+let tfTimerSVG = null;
+function renderTF() {
+  if(tfTI){clearInterval(tfTI);tfTI=null;}
+  const {qs,cur} = tfSt;
+  if(cur >= qs.length) { showTFDone(); return; }
+  const q = qs[cur];
+  tfSt.timeLeft = 7; tfSt.answered = false;
+  const r = 28; const circ = 2*Math.PI*r;
+  document.getElementById('tf-content').innerHTML = `
+    <div class="tf-card">
+      <div class="tf-timer-ring">
+        <svg width="70" height="70"><circle cx="35" cy="35" r="${r}" fill="none" stroke="var(--surface2)" stroke-width="4"/>
+        <circle id="tfring" cx="35" cy="35" r="${r}" fill="none" stroke="var(--accent2)" stroke-width="4" stroke-dasharray="${circ}" stroke-dashoffset="0" stroke-linecap="round" transform="rotate(-90 35 35)" style="transition:stroke-dashoffset .9s linear,stroke .3s"/></svg>
+        <div class="tf-timer-text" id="tftime">7</div>
+      </div>
+      <div class="tf-q">${q.front}</div>
+      <div class="tf-claim">"${q.claim}"</div>
+      <div class="tf-btns">
+        <button class="tf-btn true-btn" id="tfT" onclick="answerTF(true)">✓ PRAWDA</button>
+        <button class="tf-btn false-btn" id="tfF" onclick="answerTF(false)">✗ FAŁSZ</button>
+      </div>
+    </div>`;
+  tfTI = setInterval(()=>{
+    if(tfSt.answered) return;
+    tfSt.timeLeft--;
+    const el=document.getElementById('tftime'); if(el) el.textContent=tfSt.timeLeft;
+    const ring=document.getElementById('tfring');
+    if(ring) { ring.style.strokeDashoffset=(circ*(1-tfSt.timeLeft/7)); if(tfSt.timeLeft<=2) ring.style.stroke='var(--red)'; }
+    if(tfSt.timeLeft<=0){clearInterval(tfTI);tfTI=null;answerTF(null);}
+  },1000);
+}
+
+function answerTF(chosen) {
+  if(tfSt.answered) return;
+  tfSt.answered = true;
+  if(tfTI){clearInterval(tfTI);tfTI=null;}
+  const q=tfSt.qs[tfSt.cur];
+  const ok = chosen === q.answer;
+  if(ok) tfSt.score++; else tfSt.wrong++;
+  document.getElementById('tf-sc').textContent=tfSt.score;
+  document.getElementById('tf-sc-w').textContent=tfSt.wrong;
+  if(chosen!==null){
+    const btn=document.getElementById(chosen?'tfT':'tfF');
+    if(btn) btn.classList.add(ok?'correct':'wrong');
+    if(!ok){
+      const other=document.getElementById(q.answer?'tfT':'tfF');
+      if(other) other.classList.add('correct');
+    }
+  }
+  recordActivity(1);
+  setTimeout(()=>{tfSt.cur++;renderTF();},ok?700:1200);
+}
+
+function showTFDone() {
+  document.getElementById('tf-content').innerHTML='';
+  document.getElementById('tf-done').style.display='';
+  const {score,wrong,qs} = tfSt;
+  const pct=Math.round((score/qs.length)*100);
+  document.getElementById('tf-final-sc').textContent=pct+'%';
+  document.getElementById('tf-final-lb').textContent=pct>=80?'🎉 Niesamowite!':pct>=50?'👍 Dobry wynik!':'💪 Ćwicz dalej!';
+  document.getElementById('tf-final-ok').textContent=`✓ ${score} poprawne`;
+  document.getElementById('tf-final-ng').textContent=`✗ ${wrong} błędy`;
+  addSession('Prawda/Fałsz', score, qs.length);
+}
+
+// ─── STATS ───────────────────────────────────────────────────────────────────
+function renderStats() {
+  const streak = stats.streak;
+  const total = stats.totalCards;
+  const days = Object.keys(stats.activity).length;
+  const sessions = stats.sessions.length;
+  document.getElementById('stats-grid').innerHTML=`
+    <div class="stat-card"><div class="stat-value">${streak}</div><div class="stat-label">Dni z rzędu 🔥</div></div>
+    <div class="stat-card"><div class="stat-value">${total}</div><div class="stat-label">Fiszek łącznie</div></div>
+    <div class="stat-card"><div class="stat-value">${days}</div><div class="stat-label">Dni nauki</div></div>
+    <div class="stat-card"><div class="stat-value">${sessions}</div><div class="stat-label">Sesji ukończonych</div></div>`;
+
+  // Heatmap
+  const hm = document.getElementById('heatmap'); hm.innerHTML='';
+  for(let i=29;i>=0;i--){
+    const d=new Date(); d.setDate(d.getDate()-i);
+    const k=d.toISOString().split('T')[0];
+    const v=stats.activity[k]||0;
+    const cls=v===0?'':v<5?'l1':v<15?'l2':v<30?'l3':'l4';
+    hm.innerHTML+=`<div class="hmap-cell ${cls}" title="${k}: ${v} fiszek"></div>`;
+  }
+
+  // Category stats from SR data
+  const catContent = document.getElementById('category-stats');
+  const allCards = decks.flatMap(d=>d.cards);
+  const cats = {};
+  allCards.forEach(c=>{ if(c.category) cats[c.category]=(cats[c.category]||0)+1; });
+  const catEntries = Object.entries(cats).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  if(catEntries.length){
+    const max = catEntries[0][1];
+    catContent.innerHTML=`<div style="font-family:'Syne',sans-serif;font-size:14px;font-weight:700;margin-bottom:12px">Fiszki według kategorii</div>`+
+      catEntries.map(([name,count])=>`
+        <div class="category-bar">
+          <div class="cat-label"><span style="font-size:13px">${name}</span><span style="color:var(--text3)">${count}</span></div>
+          <div class="cat-bar-bg"><div class="cat-bar-fill" style="width:${(count/max*100)}%"></div></div>
+        </div>`).join('');
+  } else catContent.innerHTML='<div style="color:var(--text3);font-size:13px;padding:.5rem 0">Brak fiszek z kategoriami</div>';
+
+  // Sessions
+  const sh = document.getElementById('session-history');
+  if(!stats.sessions.length){ sh.innerHTML='<div style="color:var(--text3);font-size:13px">Brak historii sesji</div>'; return; }
+  sh.innerHTML=stats.sessions.slice(0,10).map(s=>`
+    <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)">
+      <div style="width:36px;height:36px;border-radius:10px;background:var(--accent-dim);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0">
+        ${{Fiszki:'🃏',Test:'✅',Pisanie:'✍️',Dopasuj:'🔗','Spaced Repetition':'🧠','Prawda/Fałsz':'⚡'}[s.mode]||'📚'}
+      </div>
+      <div style="flex:1">
+        <div style="font-size:13.5px;font-weight:600">${s.mode}</div>
+        <div style="font-size:11px;color:var(--text3)">${s.date}</div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:14px;font-weight:700;color:${s.score/s.total>=0.7?'var(--green)':'var(--amber)'}">${Math.round(s.score/s.total*100)}%</div>
+        <div style="font-size:11px;color:var(--text3)">${s.score}/${s.total}</div>
+      </div>
+    </div>`).join('');
+}
+
+// ─── KEYBOARD ────────────────────────────────────────────────────────────────
+document.addEventListener('keydown',e=>{
+  const fc=document.getElementById('screen-flashcards');
+  if(!fc.classList.contains('active')) return;
+  if(e.key===' '||e.key==='Enter'){e.preventDefault();flipCard();}
+  if(e.key==='ArrowRight') nextCard();
+  if(e.key==='ArrowLeft') prevCard();
+  if(e.key==='1') rateCard(1);
+  if(e.key==='2') rateCard(2);
+  if(e.key==='3') rateCard(3);
+});
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+document.getElementById('nav-streak').textContent = stats.streak;
+renderDecks();
+</script>
+</body>
+</html>
